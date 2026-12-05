@@ -1,42 +1,96 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Expense Tracker</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nithin Expense Tracker</title>
 <style>
-body{font-family:sans-serif;background:#111;color:#fff;padding:15px}
-h1{text-align:center}
-input,select,button{width:100%;padding:12px;margin:6px 0;border-radius:8px;border:none;font-size:16px}
-button{background:#22c55e;color:#fff;font-weight:bold}
-.card{background:#222;padding:12px;border-radius:10px;margin-top:10px}
-.item{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #333}
-.total{font-size:22px;text-align:center;margin:10px 0}
+*{box-sizing:border-box;font-family:Arial,sans-serif}
+body{background:#f1f5f9;margin:0;padding:15px}
+.card{background:#fff;max-width:480px;margin:auto;padding:20px;border-radius:15px;box-shadow:0 4px 15px rgba(0,0,0,.1)}
+h1{text-align:center;margin:0 0 5px}
+p.sub{text-align:center;color:#666;margin:0 0 15px}
+.total{background:#e0f2fe;padding:15px;border-radius:10px;text-align:center;font-size:22px;font-weight:bold;margin-bottom:15px}
+.cat-totals{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:15px}
+.cat-totals span{background:#f1f5f9;padding:6px 10px;border-radius:20px;font-size:13px}
+input,select,button{width:100%;padding:12px;margin:6px 0;border:1px solid #ddd;border-radius:10px;font-size:16px}
+button.add{background:#2563eb;color:#fff;border:none;font-weight:bold}
+.filter{margin-top:10px}
+.item{display:flex;justify-content:space-between;align-items:center;background:#f8fafc;padding:12px;border-radius:10px;margin-top:10px}
+.item b{font-size:17px}
+.item small{color:#666}
+.del{background:#ef4444;color:#fff;border:none;width:auto;padding:8px 12px;border-radius:8px;cursor:pointer}
 </style>
 </head>
 <body>
-<h1>💰 Expense Tracker</h1>
-<div class="total">Total: ₹<span id="total">0</span></div>
-<input id="name" placeholder="Emi konnav? ex: Tea">
-<input id="amount" type="number" placeholder="Amount ₹">
-<select id="cat"><option>Food</option><option>Travel</option><option>Shopping</option><option>Other</option></select>
-<button onclick="add()">Add Expense</button>
+<div class="card">
+<h1>💰 Nithin Expense Tracker</h1>
+<p class="sub">Track your daily expenses</p>
+
+<div class="total" id="total">Total: ₹0</div>
+<div class="cat-totals" id="catTotals"></div>
+
+<input type="text" id="name" placeholder="Expense name (ex: Chapati)">
+<input type="number" id="amount" placeholder="Amount (ex: 50)">
+<select id="category">
+<option value="Food">Food</option>
+<option value="Shopping">Shopping</option>
+<option value="Transport">Transport</option>
+<option value="Other">Other</option>
+</select>
+<button class="add" onclick="addExpense()">+ Add Expense</button>
+
+<select class="filter" id="filter" onchange="render()">
+<option value="All">Show: All Categories</option>
+<option value="Food">Show: Food only</option>
+<option value="Shopping">Show: Shopping only</option>
+<option value="Transport">Show: Transport only</option>
+<option value="Other">Show: Other only</option>
+</select>
+
 <div id="list"></div>
+</div>
+
 <script>
-let total=0;
-function add(){
-let n=document.getElementById('name').value;
-let a=Number(document.getElementById('amount').value);
-let c=document.getElementById('cat').value;
-if(!n||!a){alert('Name & Amount ivvu');return;}
-total+=a;
-document.getElementById('total').innerText=total;
-let d=document.createElement('div');
-d.className='item';
-d.innerHTML='<span>'+n+' - '+c+'</span><b>₹'+a+'</b>';
-document.getElementById('list').prepend(d);
-document.getElementById('name').value='';
-document.getElementById('amount').value='';
+let expenses = JSON.parse(localStorage.getItem('expenses') || '[]');
+
+function save(){ localStorage.setItem('expenses', JSON.stringify(expenses)); }
+
+function addExpense(){
+  let name = document.getElementById('name').value.trim();
+  let amount = Number(document.getElementById('amount').value);
+  let category = document.getElementById('category').value;
+  if(!name || !amount){ alert('Name & Amount ivvu mava!'); return; }
+  expenses.unshift({name, amount, category});
+  save(); render();
+  document.getElementById('name').value='';
+  document.getElementById('amount').value='';
 }
+
+function deleteExpense(i){
+  if(confirm('Idhi delete cheyala mava?')){
+    expenses.splice(i,1); save(); render();
+  }
+}
+
+function render(){
+  let filter = document.getElementById('filter').value;
+  let total = expenses.reduce((s,e)=>s+e.amount,0);
+  document.getElementById('total').innerText = 'Total: ₹' + total;
+
+  // Category wise totals
+  let cats = {};
+  expenses.forEach(e=>{ cats[e.category]=(cats[e.category]||0)+e.amount; });
+  document.getElementById('catTotals').innerHTML = Object.keys(cats).map(c=>`<span>${c}: ₹${cats[c]}</span>`).join('') || '<span>No expenses yet</span>';
+
+  let list = document.getElementById('list');
+  list.innerHTML='';
+  expenses.forEach((e,i)=>{
+    if(filter!=='All' && e.category!==filter) return;
+    list.innerHTML += `<div class="item"><div><b>${e.name}</b><br><small>${e.category}</small></div><div><b>₹${e.amount}</b> <button class="del" onclick="deleteExpense(${i})">❌</button></div></div>`;
+  });
+}
+render();
 </script>
 </body>
 </html>
